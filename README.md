@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="logo.svg" alt="RawTalk Logo" width="120" />
+<img src="../logo.svg" alt="RawTalk Logo" width="120" />
 
 **Ephemeral. Encrypted. Direct.**
 
@@ -19,21 +19,21 @@ A privacy-first peer-to-peer chat application with end-to-end encryption.
 <table>
   <tr>
     <td width="50%">
-      <img src="rawtalk/screenshot/home.png" alt="Home Screen" width="100%" />
+      <img src="screenshot/home.png" alt="Home Screen" width="100%" />
       <p align="center"><strong>Home Screen</strong></p>
     </td>
     <td width="50%">
-      <img src="rawtalk/screenshot/Session_create.png" alt="Host Session" width="100%" />
+      <img src="screenshot/Session_create.png" alt="Host Session" width="100%" />
       <p align="center"><strong>Host Session</strong></p>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="rawtalk/screenshot/session_join.png" alt="Join Session" width="100%" />
+      <img src="screenshot/session_join.png" alt="Join Session" width="100%" />
       <p align="center"><strong>Join Session</strong></p>
     </td>
     <td width="50%">
-      <img src="rawtalk/screenshot/chat.png" alt="Chat View" width="100%" />
+      <img src="screenshot/chat.png" alt="Chat View" width="100%" />
       <p align="center"><strong>Chat View</strong></p>
     </td>
   </tr>
@@ -97,7 +97,7 @@ bun run tauri build
 4. **Chat**: Send encrypted messages directly to your peer
 5. **Disconnect**: End the session when done — no traces left
 
-> 💡 **Tip**: The host needs to share their IP:Port and Secret with the joiner through a secure channel.
+> **Tip**: The host needs to share their IP:Port and Secret with the joiner through a secure channel.
 
 ## How It Works
 
@@ -117,19 +117,17 @@ bun run tauri build
 ## Project Structure
 
 ```
-RawTalk/
-├── rawtalk/
-│   ├── src/                    # React frontend
-│   │   ├── components/         # UI components
-│   │   ├── hooks/              # React hooks
-│   │   ├── views/              # Page views
-│   │   ├── styles/             # CSS design system
-│   │   └── lib/                # Types and utilities
-│   ├── src-tauri/              # Rust backend
-│   │   ├── src/                # Rust source code
-│   │   └── icons/              # Application icons
-│   └── screenshot/             # App screenshots
-└── logo.svg                    # App logo
+rawtalk/
+├── src/                    # React frontend
+│   ├── components/         # UI components
+│   ├── hooks/              # React hooks
+│   ├── views/              # Page views
+│   ├── styles/             # CSS design system
+│   └── lib/                # Types and utilities
+├── src-tauri/              # Rust backend
+│   ├── src/                # Rust source code
+│   └── icons/              # Application icons
+└── screenshot/             # App screenshots
 ```
 
 ## Contributing
@@ -144,7 +142,7 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE](../LICENSE) file for details.
 
 ## Disclaimer
 
