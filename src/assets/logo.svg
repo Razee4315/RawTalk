@@ -1,0 +1,19 @@
+<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" rx="48" fill="#0F172A"/>
+  
+  <path d="M50 60C50 54.4772 54.4772 50 60 50H140C145.523 50 150 54.4772 150 60V120C150 125.523 145.523 130 140 130H85L60 155V130C54.4772 130 50 125.523 50 120V60Z" 
+        stroke="#38BDF8" 
+        stroke-width="8" 
+        stroke-linejoin="round"/>
+        
+  <path d="M85 75L105 90L85 105" 
+        stroke="#F8FAFC" 
+        stroke-width="10" 
+        stroke-linecap="round" 
+        stroke-linejoin="round"/>
+        
+  <line x1="115" y1="105" x2="125" y2="105" 
+        stroke="#F8FAFC" 
+        stroke-width="10" 
+        stroke-linecap="round"/>
+</svg>
