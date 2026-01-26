@@ -56,11 +56,11 @@ function formatDuration(startTime: number): string {
 function getEncryptionBadge(status: EncryptionStatus) {
     switch (status) {
         case 'active':
-            return <Badge variant="success" size="sm">🔒 E2E Encrypted</Badge>;
+            return <Badge variant="success" size="sm"> E2E Encrypted</Badge>;
         case 'handshaking':
-            return <Badge variant="warning" size="sm" pulse>🔐 Handshaking</Badge>;
+            return <Badge variant="warning" size="sm" pulse> Handshaking</Badge>;
         default:
-            return <Badge variant="error" size="sm">⚠️ Not Encrypted</Badge>;
+            return <Badge variant="error" size="sm"> Not Encrypted</Badge>;
     }
 }
 

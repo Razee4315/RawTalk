@@ -7,6 +7,7 @@ import { useState, useEffect } from 'react';
 import { AppShell } from './components/layout/AppShell';
 import { WelcomeView } from './views/WelcomeView';
 import { ChatView } from './views/ChatView';
+import { SettingsView } from './views/SettingsView';
 import { useTheme } from './hooks/useTheme';
 import { useConnection } from './hooks/useConnection';
 import { useChat } from './hooks/useChat';
@@ -33,6 +34,7 @@ function App() {
   // View state
   const [view, setView] = useState<ViewMode>('welcome');
   const [localIp, setLocalIp] = useState<string>('...');
+  const [showSettings, setShowSettings] = useState(false);
 
   // Fetch local IP on mount
   useEffect(() => {
@@ -73,7 +75,10 @@ function App() {
   };
 
   return (
-    <AppShell connectionStatus={connectionStatus}>
+    <AppShell
+      connectionStatus={connectionStatus}
+      onOpenSettings={() => setShowSettings(true)}
+    >
       {view === 'welcome' ? (
         <WelcomeView
           onHost={handleHost}
@@ -91,6 +96,11 @@ function App() {
           isTyping={isTyping}
         />
       ) : null}
+
+      {/* Settings Modal */}
+      {showSettings && (
+        <SettingsView onClose={() => setShowSettings(false)} />
+      )}
     </AppShell>
   );
 }

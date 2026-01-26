@@ -141,7 +141,7 @@ export function WelcomeView({
 
                         {/* Privacy Note */}
                         <p className={styles.privacyNote}>
-                            🔒 No history. No logs. No trace.
+                            No history. No logs. No trace.
                         </p>
                     </>
                 ) : mode === 'host' ? (

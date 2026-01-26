@@ -3,7 +3,6 @@
  * Custom window title bar with drag region and controls
  */
 
-import { useTheme } from '../../hooks/useTheme';
 import { Badge } from '../ui/Badge';
 import type { ConnectionStatus } from '../../lib/types';
 import styles from './TitleBar.module.css';
@@ -27,20 +26,28 @@ const CloseIcon = () => (
     </svg>
 );
 
-const ThemeIcon = () => (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <circle cx="8" cy="8" r="4" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M8 1v2M8 13v2M1 8h2M13 8h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+// Gear icon for settings
+const GearIcon = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+        <path
+            d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"
+            stroke="currentColor"
+            strokeWidth="2"
+        />
+        <path
+            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-1.42 3.42 2 2 0 0 1-1.41-.59l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"
+            stroke="currentColor"
+            strokeWidth="2"
+        />
     </svg>
 );
 
 interface TitleBarProps {
     connectionStatus?: ConnectionStatus;
+    onOpenSettings?: () => void;
 }
 
-export function TitleBar({ connectionStatus = 'disconnected' }: TitleBarProps) {
-    const { cycleTheme, theme } = useTheme();
-
+export function TitleBar({ connectionStatus = 'disconnected', onOpenSettings }: TitleBarProps) {
     const handleMinimize = async () => {
         const { invoke } = await import('@tauri-apps/api/core');
         invoke('minimize_window').catch(console.error);
@@ -108,14 +115,14 @@ export function TitleBar({ connectionStatus = 'disconnected' }: TitleBarProps) {
 
             {/* Window Controls */}
             <div className={`${styles.controls} no-drag`}>
-                {/* Theme Toggle */}
+                {/* Settings Button */}
                 <button
                     className={styles.controlButton}
-                    onClick={cycleTheme}
-                    title={`Theme: ${theme}`}
-                    aria-label="Change theme"
+                    onClick={onOpenSettings}
+                    title="Settings"
+                    aria-label="Open settings"
                 >
-                    <ThemeIcon />
+                    <GearIcon />
                 </button>
 
                 <div className={styles.divider} />
