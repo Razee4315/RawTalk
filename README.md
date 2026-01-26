@@ -154,7 +154,7 @@ This application is designed for private, ephemeral communication. While it uses
 
 <div align="center">
 
-Made with ⚡ by [Saqlain Abbas](https://github.com/Razee4315)
+Made by [Saqlain Abbas](https://github.com/Razee4315)
 
 **No history. No logs. No trace.**
 
