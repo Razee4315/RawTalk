@@ -15,6 +15,7 @@ export interface ConnectionInfo {
     ip: string;
     port: number;
     peerId: string;
+    peerNickname?: string;
     encryptionStatus: EncryptionStatus;
     connectedAt: number;
 }
@@ -22,12 +23,14 @@ export interface ConnectionInfo {
 export interface SessionConfig {
     port: number;
     secret: string;
+    nickname: string;
 }
 
 export interface JoinConfig {
     ip: string;
     port: number;
     secret: string;
+    nickname: string;
 }
 
 export interface ConnectionError {
@@ -48,6 +51,7 @@ export interface Message {
     content: string;
     timestamp: number;
     sender: MessageSender;
+    senderName?: string;
     status: MessageStatus;
     encrypted: boolean;
 }

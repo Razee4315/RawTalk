@@ -8,6 +8,7 @@ import styles from './MessageBubble.module.css';
 
 interface MessageBubbleProps {
     message: Message;
+    showSender?: boolean;
 }
 
 // Lock icon for encryption indicator
@@ -56,8 +57,8 @@ function formatTime(timestamp: number): string {
     });
 }
 
-export function MessageBubble({ message }: MessageBubbleProps) {
-    const { content, timestamp, sender, status, encrypted } = message;
+export function MessageBubble({ message, showSender = false }: MessageBubbleProps) {
+    const { content, timestamp, sender, senderName, status, encrypted } = message;
     const isSelf = sender === 'self';
 
     const getStatusIcon = () => {
@@ -86,6 +87,9 @@ export function MessageBubble({ message }: MessageBubbleProps) {
         ${!isSelf ? styles.animateReceive : ''}
       `}
         >
+            {showSender && senderName && (
+                <span className={styles.senderName}>{senderName}</span>
+            )}
             <p className={`${styles.content} selectable message-content`}>
                 {content}
             </p>

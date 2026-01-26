@@ -50,9 +50,19 @@ export function ChatList({ messages, isTyping = false }: ChatListProps) {
                 </div>
             ) : (
                 <div className={styles.list}>
-                    {messages.map((message) => (
-                        <MessageBubble key={message.id} message={message} />
-                    ))}
+                    {messages.map((message, index) => {
+                        // Show sender name if it's the first message from this sender
+                        // or if the previous message was from a different sender
+                        const prevMessage = messages[index - 1];
+                        const showSender = !prevMessage || prevMessage.sender !== message.sender;
+                        return (
+                            <MessageBubble
+                                key={message.id}
+                                message={message}
+                                showSender={showSender}
+                            />
+                        );
+                    })}
                     {isTyping && <TypingIndicator />}
                 </div>
             )}

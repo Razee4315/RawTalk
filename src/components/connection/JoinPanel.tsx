@@ -15,6 +15,14 @@ interface JoinPanelProps {
     error?: ConnectionError | null;
 }
 
+// User icon
+const UserIcon = () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="8" r="4" stroke="currentColor" strokeWidth="2" />
+        <path d="M4 20c0-4 4-6 8-6s8 2 8 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+);
+
 // Globe icon
 const GlobeIcon = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -39,6 +47,7 @@ const KeyIcon = () => (
 );
 
 export function JoinPanel({ onJoin, isLoading = false, error }: JoinPanelProps) {
+    const [nickname, setNickname] = useState('');
     const [address, setAddress] = useState('');
     const [secret, setSecret] = useState('');
 
@@ -47,8 +56,8 @@ export function JoinPanel({ onJoin, isLoading = false, error }: JoinPanelProps) 
         const [ip, portStr] = address.split(':');
         const port = parseInt(portStr, 10);
 
-        if (ip && port && secret.length >= 4) {
-            onJoin({ ip, port, secret: secret.toUpperCase() });
+        if (ip && port && secret.length >= 4 && nickname.trim()) {
+            onJoin({ ip, port, secret: secret.toUpperCase(), nickname: nickname.trim() });
         }
     };
 
@@ -60,7 +69,7 @@ export function JoinPanel({ onJoin, isLoading = false, error }: JoinPanelProps) 
         return parts[0].length > 0 && port >= 1024 && port <= 65535;
     };
 
-    const canJoin = isValidAddress() && secret.length >= 4;
+    const canJoin = isValidAddress() && secret.length >= 4 && nickname.trim().length > 0;
 
     return (
         <div className={styles.panel}>
@@ -72,6 +81,18 @@ export function JoinPanel({ onJoin, isLoading = false, error }: JoinPanelProps) 
             </div>
 
             <div className={styles.form}>
+                {/* Nickname Input */}
+                <div className={styles.field}>
+                    <label className={styles.label}>Your Nickname</label>
+                    <Input
+                        value={nickname}
+                        onChange={setNickname}
+                        placeholder="Enter your nickname"
+                        icon={<UserIcon />}
+                        autoFocus
+                    />
+                </div>
+
                 {/* Address Input */}
                 <div className={styles.field}>
                     <label className={styles.label}>Host Address</label>
