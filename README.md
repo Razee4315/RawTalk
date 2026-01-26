@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="../logo.svg" alt="RawTalk Logo" width="120" />
+<img src="rawtalk\src-tauri\icons\Square284x284Logo.png" alt="RawTalk Logo" width="120" />
 
 **Ephemeral. Encrypted. Direct.**
 
