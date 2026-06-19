@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="src-tauri\icons\logo.svg" alt="RawTalk Logo" width="120" />
+<img src="src-tauri/icons/logo.svg" alt="RawTalk Logo" width="120" />
 
 **Ephemeral. Encrypted. Direct.**
 
@@ -46,7 +46,7 @@ A privacy-first peer-to-peer chat application with end-to-end encryption.
 - **No History**: Messages exist only in memory, nothing is stored
 - **Beautiful UI**: Native desktop feel with 3 stunning themes
 - **Nicknames**: Display names for easy message identification
-- **Cross-Platform**: Built with Tauri for Windows, macOS, and Linux
+- **Cross-Platform**: Built with Tauri — Windows builds are provided in Releases; macOS and Linux can be built from source
 - **Native Performance**: Rust backend for blazing-fast operations
 
 ## Themes
@@ -75,7 +75,7 @@ Download the latest release for your platform from the [Releases](https://github
 ```bash
 # Clone the repository
 git clone https://github.com/Razee4315/RawTalk.git
-cd RawTalk/rawtalk
+cd RawTalk
 
 # Install dependencies
 bun install
@@ -142,7 +142,7 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](../LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 ## Disclaimer
 
