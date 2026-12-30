@@ -1,0 +1,25 @@
+name: Verify deployed RawTalk website
+on:
+  push:
+    branches: ['gh-pages']
+    paths: ['.github/workflows/verify-published-site.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'Razee4315/RawTalk' && github.event.before == '100bdedd1853423eecfdb1c160d80c73ad219542'
+    timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check package and source
+        run: |
+          python3 -B checks.py
+          node --check site.js
+          google-chrome --version
+      - name: Install isolated test dependencies
+        run: npm install --no-audit --no-fund --no-save --ignore-scripts --no-package-lock playwright-core@1.56.1 axe-core@4.10.3
+      - name: Exercise the published page in Chrome
+        run: node tests/website.cjs --screens
