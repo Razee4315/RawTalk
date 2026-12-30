@@ -203,6 +203,7 @@ function ribbons() {
   const canvas = select(".art canvas");
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+  canvas.parentElement.hidden = false;
   const half = Math.PI / 2;
   const count = 38;
   const arc = 4 / 3 * Math.tan(Math.PI / 8);

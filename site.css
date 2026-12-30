@@ -293,6 +293,7 @@ details p { padding: 0 18px 26px 0; max-width: 66ch; }
 /* The desktop app's paired ribbons */
 .privacy { background: var(--dark); color: #fffaf2; overflow: clip; }
 .privacy-layout { grid-template-columns: 1.08fr .92fr; align-items: center; }
+.privacy-layout:has(.art[hidden]) { display: block; max-width: 640px; }
 .privacy-copy .eyebrow { color: var(--orange); }
 .privacy-copy h2 { margin-bottom: 32px; }
 .privacy-copy > p:not(.eyebrow) {
@@ -521,7 +522,7 @@ html:has(dialog[open]) { overflow: hidden; padding-right: var(--scroll-space, 0p
 }
 @media (max-width: 570px) {
   .intro { padding-inline: 20px; }
-  .hero { padding-top: clamp(124px, 17.7svh, 234px); min-height: max(676px, 100svh); padding-bottom: clamp(205px, 31svh, 320px); }
+  .hero { padding-top: clamp(124px, 17.7svh, 234px); min-height: max(676px, 100svh); padding-bottom: max(clamp(205px, 31svh, 320px), 31vw + 100px); }
   h1 { font-size: clamp(3rem, 15.6vw, 5.3rem); line-height: .99; text-wrap: balance; }
   h1 span { display: block; }
   h1 em { font-size: 1.16em; }
@@ -553,6 +554,7 @@ html:has(dialog[open]) { overflow: hidden; padding-right: var(--scroll-space, 0p
   .message { font-size: .755rem; }
   .steps summary { gap: 10px; }
   .steps p { padding-left: 34px; padding-right: 0; }
+  .download h2 { font-size: clamp(2.48rem, 13.9vw, 3.14rem); }
   .download .button { padding-inline: 16px; gap: 8px; font-size: .91rem; }
   .formats, .formats a { column-gap: 4px; }
   .formats a { padding-inline: 4px; }
@@ -607,16 +609,14 @@ html:has(dialog[open]) { overflow: hidden; padding-right: var(--scroll-space, 0p
   .description { font-size: .92rem; }
   .hero { padding-top: 122px; }
 }
-@media (max-width: 340px) {
-  .build { max-width: 24ch; text-wrap: balance; line-height: 1.6; }
-}
 
-@media (min-width: 571px) and (max-height: 570px) {
+@media (min-width: 490px) and (max-height: 570px) {
   .mast { padding-block: 12px; }
   .hero { padding-block: clamp(101px, 20svh, 154px) max(218px, 19vw); min-height: max(520px, 100svh); }
   h1 { font-size: clamp(3.625rem, 7.45vw, 5.75rem); }
-  .intro p { margin-top: 17px; font-size: 1.0625rem; }
-  .actions { margin-top: 24px; }
+  h1 span { display: inline; }
+  .intro p { margin-top: 17px; font-size: 1.0625rem; max-width: 31em; }
+  .actions { flex-direction: row; gap: 18px 24px; margin-top: 24px; }
   .button, .watch { min-height: 50px; }
 }
 @media (max-width: 370px) {

@@ -36,7 +36,7 @@ const get = async path => {
 };
 
 async function files() {
-  const names = ["index.html","site.css","site.js","assets/dawn.webp","assets/dawn-mobile.webp",
+  const names = ["index.html","site.css","site.js","previews/share.jpg","previews/desktop.jpg","previews/phone.jpg","assets/dawn.webp","assets/dawn-mobile.webp",
     "assets/mark.svg","assets/geist.woff2","assets/Geist-LICENSE.txt","LICENSE.txt","downloads/SHA256SUMS.txt"];
   for (const prefix of ["home","waiting","join","chat"]) {
     names.push("assets/" + prefix + ".png","assets/" + prefix + "-compact.png");
@@ -104,7 +104,18 @@ async function review(browser, width, height) {
     note("viewport " + id,checks);
     report(checks.overflow<=1 && checks.gap>12 && checks.bubbleGap>4 && checks.centering<2 &&
       checks.menu===(width<=720) && checks.font && checks.photo===(width/height<=.8?"dawn-mobile.webp":"dawn.webp"),"Hero geometry " + id);
-    if ([1440,390,320,1280,667].includes(width)) await capture(page, "hero" + width);
+    if ([1440,390,540,320].includes(width)) await capture(page, "hero" + width);
+    if (width===667 || width===540 || width===768) {
+      await page.locator(".watch").click();
+      await page.locator("dialog img").evaluate(el=>el.decode());
+      await capture(page,"tour"+width);
+      const fits = await page.locator("dialog").evaluate(dialog => {
+        const controls = dialog.querySelector(".transport").getBoundingClientRect();
+        return controls.bottom <= innerHeight && controls.left >= 0 && controls.right <= innerWidth;
+      });
+      report(fits, "Tour fit " + id);
+      await page.keyboard.press("Escape");
+    }
     if (![1440,390,320].includes(width)) return;
     await page.evaluate(axeSource);
     await audit(page, id + " home");
@@ -121,7 +132,7 @@ async function review(browser, width, height) {
     await page.locator("dialog[open]").waitFor();
     await page.locator("dialog img").evaluate(el=>el.decode());
     report(await page.getByRole("button",{name:"Play tour"}).isVisible(), "Tour paused under reduced motion " + id);
-    if(width===320) await capture(page, "tour" + width);
+    if(width===390) await capture(page, "tour" + width);
     await audit(page,id + " tour");
     await page.keyboard.press("ArrowRight");
     report(await page.locator(".tour-title").innerText()==="Share the invite","Next frame " + id);
@@ -142,7 +153,7 @@ async function review(browser, width, height) {
     if (width<=720) await page.locator(".menu").click();
     await page.locator('nav a[href="#guide"]').click();
     await page.locator(".stage img").evaluate(el=>el.decode());
-    if (width===1440) await capture(page,"guide" + width);
+    if (width===390) await capture(page,"guide" + width);
     for (const n of [1,2,3,0]) {
       const step = page.locator(".steps details").nth(n);
       await step.locator("summary").click();
@@ -154,13 +165,10 @@ async function review(browser, width, height) {
     report(await page.locator(".steps details[open]").count()===1,"Guide screen changes " + id);
     await page.locator("#privacy").evaluate(el=>el.scrollIntoView());
     await settled(page);
-    if(width===390) await capture(page,"privacy"+width);
+
     await page.locator(".text-link").click();
     report(await page.locator("#limits[open]").isVisible(),"Privacy disclosure " + id);
-    if (width===1440) {
-      await page.locator("#faq").evaluate(el=>el.scrollIntoView());
-      await capture(page,"faq1440");
-    }
+
     for(const el of await page.locator(".answers details").all()) {
       if (!await el.evaluate(item=>item.open)) await el.locator("summary").click();
       assert.ok(await el.locator("p").isVisible());
@@ -168,6 +176,11 @@ async function review(browser, width, height) {
     }
     report(await page.locator(".answers details[open]").count()===0,"All FAQ disclosures " + id);
     await page.locator(".hero .button").click();
+    if (width === 1440) {
+      const [download] = await Promise.all([page.waitForEvent("download"), page.locator(".download .button").click()]);
+      report(download.suggestedFilename() === "RawTalk-0.2.0-portable-x64.zip", "Browser offers the correct ZIP file");
+      await download.cancel();
+    }
     report((new URL(page.url())).hash==="#download" && await page.locator("#download [download]").count()===4,"Download area " + id);
     if(width===320)await capture(page,"download"+width);
     await page.locator('footer a[href="#top"]').last().click();

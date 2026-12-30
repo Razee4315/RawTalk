@@ -2,6 +2,8 @@
 
 This folder is a self-contained static site for RawTalk v0.2.0 on Windows x64. It includes the artwork, native app screenshots, font, licenses, portable ZIP, EXE and MSI. There is no build step, CDN, analytics service, remote font, server-side application or user database.
 
+[Desktop preview](previews/desktop.jpg) · [Phone preview](previews/phone.jpg)
+
 ## View it
 
 Use the gh-pages branch. Extract the entire folder and open index.html. For a local HTTP preview, run this command from the extracted folder and visit http://127.0.0.1:8080/ in your browser.
