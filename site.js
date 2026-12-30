@@ -159,6 +159,8 @@ function tour() {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     select("img", screen).loading = "eager";
+    const scrollSpace = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+    document.documentElement.style.setProperty("--scroll-space", scrollSpace + "px");
     modal.showModal();
     modal.scrollTop = 0;
     scene(0);
@@ -184,6 +186,7 @@ function tour() {
   });
   modal.addEventListener("close", () => {
     setPlaying(false);
+    document.documentElement.style.removeProperty("--scroll-space");
     watch.focus({ preventScroll: true });
   });
   document.addEventListener("visibilitychange", () => {

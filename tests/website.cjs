@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 
 const root = new URL("https://razee4315.github.io/RawTalk/");
 const errors = [];
-const widths = [[1440,900],[390,844],[320,640],[360,720],[480,900],[667,375],[768,1024],[1024,768],[1280,720],[1920,1080]];
+const widths = [[1440,900],[390,844],[320,640],[360,720],[375,812],[430,932],[480,900],[540,720],[600,900],[667,375],[768,1024],[820,1180],[900,700],[1024,768],[1280,720],[1366,768],[1536,864],[1920,1080],[2560,1080]];
 const fileHash = bytes => createHash("sha256").update(bytes).digest("hex");
 const report = (condition, label) => {
   console.log(condition ? "PASS" : "FAIL", label);
@@ -104,7 +104,7 @@ async function review(browser, width, height) {
     note("viewport " + id,checks);
     report(checks.overflow<=1 && checks.gap>12 && checks.bubbleGap>4 && checks.centering<2 &&
       checks.menu===(width<=720) && checks.font && checks.photo===(width/height<=.8?"dawn-mobile.webp":"dawn.webp"),"Hero geometry " + id);
-    if ([1440,390,320,1280,768].includes(width)) await capture(page, "hero" + width);
+    if ([1440,390,320,1280,667].includes(width)) await capture(page, "hero" + width);
     if (![1440,390,320].includes(width)) return;
     await page.evaluate(axeSource);
     await audit(page, id + " home");
@@ -121,12 +121,20 @@ async function review(browser, width, height) {
     await page.locator("dialog[open]").waitFor();
     await page.locator("dialog img").evaluate(el=>el.decode());
     report(await page.getByRole("button",{name:"Play tour"}).isVisible(), "Tour paused under reduced motion " + id);
-    if(width!==320) await capture(page, "tour" + width);
+    if(width===320) await capture(page, "tour" + width);
     await audit(page,id + " tour");
     await page.keyboard.press("ArrowRight");
     report(await page.locator(".tour-title").innerText()==="Share the invite","Next frame " + id);
     await page.keyboard.press("End");
     report(await page.locator(".tour-title").innerText()==="Talk, then leave","End key " + id);
+    const finalFrame = await page.locator("dialog").evaluate(el=>({
+      dialogHeight:el.clientHeight,
+      contentHeight:el.scrollHeight,
+      controlsBottom:el.querySelector(".transport").getBoundingClientRect().bottom,
+      width:el.scrollWidth-el.clientWidth
+    }));
+    note("tour dimensions "+id,finalFrame);
+    report(finalFrame.width<=1 && finalFrame.controlsBottom<=height, "Tour control visibility " + id);
     await page.locator(".previous").click();
     report((await page.locator(".tour-title").innerText()).startsWith("Join"),"Back " + id);
     await page.keyboard.press("Escape");
@@ -134,7 +142,7 @@ async function review(browser, width, height) {
     if (width<=720) await page.locator(".menu").click();
     await page.locator('nav a[href="#guide"]').click();
     await page.locator(".stage img").evaluate(el=>el.decode());
-    if (width!==320) await capture(page,"guide" + width);
+    if (width===1440) await capture(page,"guide" + width);
     for (const n of [1,2,3,0]) {
       const step = page.locator(".steps details").nth(n);
       await step.locator("summary").click();
@@ -146,9 +154,13 @@ async function review(browser, width, height) {
     report(await page.locator(".steps details[open]").count()===1,"Guide screen changes " + id);
     await page.locator("#privacy").evaluate(el=>el.scrollIntoView());
     await settled(page);
-    if(width===1440) await capture(page,"privacy"+width);
+    if(width===390) await capture(page,"privacy"+width);
     await page.locator(".text-link").click();
     report(await page.locator("#limits[open]").isVisible(),"Privacy disclosure " + id);
+    if (width===1440) {
+      await page.locator("#faq").evaluate(el=>el.scrollIntoView());
+      await capture(page,"faq1440");
+    }
     for(const el of await page.locator(".answers details").all()) {
       if (!await el.evaluate(item=>item.open)) await el.locator("summary").click();
       assert.ok(await el.locator("p").isVisible());
@@ -157,7 +169,7 @@ async function review(browser, width, height) {
     report(await page.locator(".answers details[open]").count()===0,"All FAQ disclosures " + id);
     await page.locator(".hero .button").click();
     report((new URL(page.url())).hash==="#download" && await page.locator("#download [download]").count()===4,"Download area " + id);
-    if(width!==320)await capture(page,"download"+width);
+    if(width===320)await capture(page,"download"+width);
     await page.locator('footer a[href="#top"]').last().click();
     report((await page.evaluate(()=>window.scrollY))<=1,"Back to top " + id);
   } finally { await page.close(); }
@@ -178,7 +190,24 @@ async function animation(browser) {
     await page.getByRole("button",{name:"Play tour"}).click();
     await page.getByRole("button",{name:"Replay tour"}).click();
     report((await page.locator(".tour-title").innerText())==="Host a chat","Finished tour replays");
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await page.getByRole("button",{name:"Play tour"}).waitFor();
+    report(true,"Enabling reduced motion pauses playback");
     await page.locator(".dismiss").click();
+  } finally {await page.close();}
+}
+
+async function fallback(browser) {
+  const page = await browser.newPage({ viewport: {width:375, height:812}, javaScriptEnabled:false, reducedMotion:"reduce" });
+  try {
+    await page.goto(root.href);
+    report(await page.locator("nav").isVisible(), "No-script navigation");
+    await page.locator(".watch").click();
+    report(page.url().endsWith("#guide"), "No-script guide");
+    await page.locator(".answers summary").first().click();
+    report(await page.locator(".answers details").first().locator("p").isVisible(), "No-script FAQ");
+    await page.locator(".hero .button").click();
+    report(page.url().endsWith("#download") && await page.locator(".download .button").isVisible(), "No-script downloads");
   } finally {await page.close();}
 }
 
@@ -187,6 +216,7 @@ async function animation(browser) {
   try {
     await Promise.all([
       files().catch(e=>errors.push(e.stack)),
+      fallback(browser).catch(e=>errors.push(e.stack)),
       animation(browser).catch(e=>errors.push(e.stack)),
       (async()=>{ for(const [width,height] of widths){
         try {await review(browser,width,height);}catch(e){errors.push(width+"px "+e.stack);console.log("FAILED",width,e.message.slice(0,200));}

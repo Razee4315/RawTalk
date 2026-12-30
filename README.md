@@ -17,6 +17,15 @@ Press Ctrl+C to stop the server. All site and download paths are relative. Keep 
 
 The Python check uses only the standard library. It validates internal links, the local asset set, image dimensions, accessibility basics, ZIP integrity and SHA-256 values for all three downloads. No downloads are executed.
 
+## Check the deployed site
+
+The optional browser check runs against the public project URL. Use Node 22 or later and Chrome. In a fresh copy of this website, install the test-only packages and run the check.
+
+    npm install --ignore-scripts --no-save --no-package-lock playwright-core@1.56.1 axe-core@4.10.3
+    node tests/website.cjs
+
+The check compares deployed bytes with the checkout, exercises the tour, navigation and disclosures, tests the no-script fallback, checks multiple viewport sizes, and runs automated accessibility scans. Wait for GitHub Pages to publish your changes before running it.
+
 ## Edit or update
 
 - Edit index.html for copy, package links and guide steps. The tour reuses the step captions and images. Keep steps and the corresponding screen pairs together.
