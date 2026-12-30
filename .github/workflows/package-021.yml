@@ -59,7 +59,19 @@ jobs:
            u.GetWindowThreadProcessId(hwnd,c.byref(pid))
            assert pid.value==p.pid
            u.SetForegroundWindow(hwnd)
-           time.sleep(9)
+           ready=[]
+           @c.WINFUNCTYPE(w.BOOL,w.HWND,w.LPARAM)
+           def find_renderer(h,lp):
+            name=c.create_unicode_buffer(120)
+            u.GetClassNameW(h,name,120)
+            if name.value=='Chrome_RenderWidgetHostHWND' and u.IsWindowVisible(h):ready.append(h)
+            return True
+           for _ in range(360):
+            u.EnumChildWindows(hwnd,find_renderer,0)
+            if ready: break
+            time.sleep(.25)
+           assert ready, 'WebView renderer did not become visible'
+           time.sleep(3)
            def info():
             r=w.RECT()
             u.GetWindowRect(hwnd,c.byref(r))
@@ -83,7 +95,7 @@ jobs:
             u.GetCursorPos(c.byref(point))
             return point.x,point.y
            moved=[]
-           for x in [360,46]:
+           for x in [440,46]:
             a,b=rect()
             mouse(a+x,b+22)
             time.sleep(.2)
