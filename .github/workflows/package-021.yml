@@ -24,47 +24,54 @@ jobs:
           cache-on-failure: true
       - run: bun install --frozen-lockfile
       - run: bun run tauri build -- --locked
+      - run: python -m pip install playwright
       - name: Verify native title bar
         shell: python
         run: |
-          import ctypes as c, time, subprocess, tempfile, os
+          import sys,ctypes as c,time
           from ctypes import wintypes as w
+          sys.path.insert(0,'tests')
+          from desktop import desktop,sync_playwright
           u=c.windll.user32
           u.SetProcessDPIAware()
-          p=subprocess.Popen(['src-tauri/target/release/rawtalk.exe'],env=dict(os.environ,WEBVIEW2_USER_DATA_FOLDER=tempfile.mkdtemp()))
           def rect():
            r=w.RECT()
            assert u.GetWindowRect(hwnd,c.byref(r))
-           return (r.left,r.top)
-          try:
-           for _ in range(100):
-            hwnd=u.FindWindowW(None,'RawTalk')
-            if hwnd and u.IsWindowVisible(hwnd):break
-            time.sleep(.2)
+           return r.left,r.top
+          def pos():
+           p=w.POINT()
+           u.GetCursorPos(c.byref(p))
+           return p.x,p.y
+          with sync_playwright() as pw, desktop(pw) as page:
+           hwnd=u.FindWindowW(None,"RawTalk")
            assert hwnd
-           pid=w.DWORD()
-           u.GetWindowThreadProcessId(hwnd,c.byref(pid))
-           assert pid.value==p.pid
            u.SetForegroundWindow(hwnd)
-           time.sleep(2)
+           page.wait_for_selector('.window-bar')
+           page.evaluate("""() => {
+           window.observed=[];
+           for(const type of ['pointerdown','mousedown','mouseup']) addEventListener(type,e=>observed.push([type,e.target.tagName,e.target.className,e.clientX,e.clientY]),true)
+           }""")
+           page.wait_for_timeout(1200)
+           moved=[]
            for x in [360,46]:
             a,b=rect()
-            assert u.SetCursorPos(a+x,b+22)
-            time.sleep(.2)
+            print('Window',a,b,hwnd,'foreground',u.GetForegroundWindow(),'target',page.evaluate('(x)=>document.elementFromPoint(x,22).outerHTML.slice(0,90)',x))
+            u.SetCursorPos(a+x,b+22)
+            time.sleep(.25)
+            print('mouse',pos())
             u.mouse_event(2,0,0,0,0)
             try:
-             time.sleep(.3)
-             for i in range(1,9):
+             time.sleep(.25)
+             print('button',u.GetAsyncKeyState(1))
+             for i in range(1,12):
               u.SetCursorPos(a+x+6*i,b+22+3*i)
-              time.sleep(.05)
-            finally:u.mouse_event(4,0,0,0,0)
-            time.sleep(.6)
+              time.sleep(.06)
+            finally: u.mouse_event(4,0,0,0,0)
+            page.wait_for_timeout(400)
             left,top=rect()
-            print('Title bar at',x,'moved by',left-a,top-b,flush=True)
-            assert left-a>=20 and top-b>=10
-          finally:
-           p.terminate()
-           p.wait(timeout=10)
+            print('Title bar at',x,'moved by',left-a,top-b,'mouse',pos(),'events',page.evaluate('observed.splice(0)'),'error',page.locator('.window-error').count())
+            moved.append(left-a>=20 and top-b>=10)
+           assert all(moved)
       - name: Prepare Windows packages
         shell: pwsh
         run: |
