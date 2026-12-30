@@ -26,6 +26,8 @@ The optional browser check runs against the public project URL. Use Node 22 or l
     npm install --ignore-scripts --no-save --no-package-lock playwright-core@1.56.1 axe-core@4.10.3
     node tests/website.cjs
 
+Use `node tests/website.cjs --screens` to save review images in a new temporary folder. To repeat the cross-engine smoke checks, install Playwright's Firefox and WebKit binaries in the test environment and run `node tests/engines.cjs`.
+
 The check compares deployed bytes with the checkout, exercises the tour, navigation and disclosures, tests the no-script fallback, checks multiple viewport sizes, and runs automated accessibility scans. Wait for GitHub Pages to publish your changes before running it.
 
 ## Edit or update

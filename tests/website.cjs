@@ -15,16 +15,22 @@ const report = (condition, label) => {
   if (!condition) errors.push(label);
 };
 const note = (label, value) => console.log("INFO", label, JSON.stringify(value));
+// Save optional snapshots only in an explicit local review run.
+const { mkdtempSync } = require("node:fs");
+const { tmpdir } = require("node:os");
+const { join } = require("node:path");
+const frames = process.argv.includes("--screens") ? mkdtempSync(join(tmpdir(), "rawtalk-website-")) : null;
+if (frames) console.log("Review screenshots", frames);
 const capture = async (page, name) => {
-  if (!process.argv.includes("--screens")) return;
+  if (!frames) return;
   assert.equal(new URL(page.url()).origin, root.origin);
-  const jpeg = await page.screenshot({ type: "jpeg", quality: 82, scale: "css", animations: "disabled" });
-  const encoded = jpeg.toString("base64");
-  console.log("::group::Rendered view " + name);
-  for (let offset = 0; offset < encoded.length; offset += 3500) {
-    console.log("VIEW_" + name + "_" + offset + " " + encoded.slice(offset, offset + 3500));
-  }
-  console.log("::endgroup::");
+  await page.screenshot({
+    path: join(frames, name + ".jpg"),
+    type: "jpeg",
+    quality: 88,
+    scale: "css",
+    animations: "disabled"
+  });
 };
 const get = async path => {
   const url = new URL(path, root);

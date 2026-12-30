@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   check:
-    if: github.repository == 'Razee4315/RawTalk' && github.event.before == '0411b352623b9f4d90f808c49116e23ef6bc7761'
+    if: github.repository == 'Razee4315/RawTalk' && github.event.before == '0448b99b899d2176700636e098a75169d177fdfc'
     timeout-minutes: 5
     runs-on: ubuntu-24.04
     steps:
@@ -22,9 +22,9 @@ jobs:
       - name: Install isolated test dependencies
         run: npm install --no-audit --no-fund --no-save --ignore-scripts --no-package-lock playwright-core@1.56.1 axe-core@4.10.3
       - name: Exercise the published page in Chrome
-        run: node tests/website.cjs --screens
+        run: node tests/website.cjs
   engines:
-    if: github.repository == 'Razee4315/RawTalk' && github.event.before == '0411b352623b9f4d90f808c49116e23ef6bc7761'
+    if: github.repository == 'Razee4315/RawTalk' && github.event.before == '0448b99b899d2176700636e098a75169d177fdfc'
     timeout-minutes: 6
     runs-on: ubuntu-24.04
     container: mcr.microsoft.com/playwright:v1.56.1-noble
@@ -35,4 +35,6 @@ jobs:
       - name: Install isolated test driver
         run: npm install --no-audit --no-fund --no-save --ignore-scripts --no-package-lock playwright-core@1.56.1
       - name: Check published site in Firefox and WebKit
+        env:
+          HOME: /root
         run: node tests/engines.cjs
