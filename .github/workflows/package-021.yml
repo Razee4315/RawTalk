@@ -1,178 +1,30 @@
-name: Package RawTalk 0.2.1
+name: Stage verified 0.2.1 website downloads
 on:
   push:
     branches: [release/0.2.1]
     paths: [.github/workflows/package-021.yml]
 permissions:
-  contents: read
+  contents: write
 jobs:
-  windows:
-    runs-on: windows-latest
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ef972ff815da6b6d90c98149f9802637b2e77402
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: '1.4.0'
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: './src-tauri -> target'
-          cache-on-failure: true
-      - run: bun install --frozen-lockfile
-      - run: bun run tauri build -- --locked
-      - name: Ensure Microsoft WebView2 Runtime is installed
-        shell: pwsh
-        run: |
-          $runtime = "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application"
-          if (!(Test-Path "$runtime\*\msedgewebview2.exe")) {
-            $installer = "$env:RUNNER_TEMP\MicrosoftEdgeWebview2Setup.exe"
-            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $installer
-            $signature = Get-AuthenticodeSignature -FilePath $installer
-            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Microsoft Corporation') { throw 'Invalid Microsoft installer' }
-            $install = Start-Process -FilePath $installer -ArgumentList '/silent','/install' -WindowStyle Hidden -Wait -PassThru
-            Write-Host "WebView2 installer exit $($install.ExitCode)"
-          }
-          Get-ChildItem "$runtime\*\msedgewebview2.exe"
-      - name: Verify native title bar
-        shell: python
-        run: |
-          import ctypes as c, time, subprocess, tempfile, os
-          from ctypes import wintypes as w
-          u=c.windll.user32
-          u.SetProcessDPIAware()
-          p=subprocess.Popen(['src-tauri/target/release/rawtalk.exe'],env=dict(os.environ,WEBVIEW2_USER_DATA_FOLDER=tempfile.mkdtemp()))
-          def rect():
-           r=w.RECT()
-           assert u.GetWindowRect(hwnd,c.byref(r))
-           return (r.left,r.top)
-          try:
-           for _ in range(100):
-            hwnd=u.FindWindowW(None,'RawTalk')
-            if hwnd and u.IsWindowVisible(hwnd):break
-            time.sleep(.2)
-           assert hwnd
-           pid=w.DWORD()
-           u.GetWindowThreadProcessId(hwnd,c.byref(pid))
-           assert pid.value==p.pid
-           u.SetForegroundWindow(hwnd)
-           ready=[]
-           @c.WINFUNCTYPE(w.BOOL,w.HWND,w.LPARAM)
-           def find_renderer(h,lp):
-            name=c.create_unicode_buffer(120)
-            u.GetClassNameW(h,name,120)
-            if name.value=='Chrome_RenderWidgetHostHWND' and u.IsWindowVisible(h):ready.append(h)
-            return True
-           for _ in range(360):
-            u.EnumChildWindows(hwnd,find_renderer,0)
-            if ready: break
-            time.sleep(.25)
-           assert ready, 'WebView renderer did not become visible'
-           time.sleep(3)
-           def info():
-            r=w.RECT()
-            u.GetWindowRect(hwnd,c.byref(r))
-            label=c.create_unicode_buffer(120)
-            u.GetClassNameW(hwnd,label,120)
-            print('App',label.value,r.left,r.top,r.right,r.bottom,'foreground',u.GetForegroundWindow(),hwnd)
-            @c.WINFUNCTYPE(w.BOOL,w.HWND,w.LPARAM)
-            def child(h,lp):
-             u.GetClassNameW(h,label,120)
-             print('Child class',label.value)
-             if label.value=='Static':
-              u.SendMessageW(h,13,120,c.byref(label))
-              print('Message',label.value)
-             return True
-            u.EnumChildWindows(hwnd,child,0)
-           info()
-           def mouse(x,y):
-            u.mouse_event(0x8001,int((x+.5)*65536/u.GetSystemMetrics(0)),int((y+.5)*65536/u.GetSystemMetrics(1)),0,0)
-           def pos():
-            point=w.POINT()
-            u.GetCursorPos(c.byref(point))
-            return point.x,point.y
-           moved=[]
-           for x in [440,46]:
-            a,b=rect()
-            mouse(a+x,b+22)
-            time.sleep(.2)
-            print('Cursor',pos(),'requested',a+x,b+22)
-            u.mouse_event(2,0,0,0,0)
-            try:
-             time.sleep(.3)
-             print('Pressed',u.GetAsyncKeyState(1))
-             for i in range(1,9):
-              mouse(a+x+6*i,b+22+3*i)
-              time.sleep(.05)
-            finally:u.mouse_event(4,0,0,0,0)
-            time.sleep(.6)
-            left,top=rect()
-            print('Title bar at',x,'moved by',left-a,top-b,flush=True)
-            moved.append(left-a>=20 and top-b>=10)
-           info()
-           assert all(moved)
-          finally:
-           p.terminate()
-           p.wait(timeout=10)
-      - name: Prepare Windows packages
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          New-Item -ItemType Directory -Path portable,packages
-          Copy-Item src-tauri/target/release/rawtalk.exe portable/RawTalk.exe
-          Copy-Item LICENSE portable/LICENSE.txt
-          Copy-Item THIRD_PARTY_NOTICES.txt portable
-          Copy-Item README.md portable
-          Compress-Archive portable/* packages/RawTalk-0.2.1-portable-x64.zip
-          Copy-Item src-tauri/target/release/bundle/nsis/*-setup.exe packages
-          Copy-Item src-tauri/target/release/bundle/msi/*.msi packages
-          Set-Location packages
-          if ((Get-ChildItem -File).Count -ne 3) { throw "Missing packages" }
-          $sums = Get-ChildItem -File | ForEach-Object { (Get-FileHash $_.FullName).Hash.ToLowerInvariant() + '  ' + $_.Name }
-          $sums | Set-Content -Encoding ascii SHA256SUMS.txt
-          $sums
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-021
-          path: packages/
-          retention-days: 3
-  publish:
-    needs: windows
+  stage:
+    if: github.event.before == 'ac059597879bf61fbbe49253312182dea390bae3'
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    timeout-minutes: 4
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: windows-021
-      - name: Publish verified packages
+      - name: Verify release assets and stage identical Git objects
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum -c SHA256SUMS.txt
-          unzip -tq RawTalk-0.2.1-portable-x64.zip
-          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
-          ## RawTalk 0.2.1 for Windows x64
-          
-          **Fixed window dragging.** Drag the RawTalk logo, title or empty header space to move the window. Double-click to maximize or restore.
-          
-          Chat directly with one other person on your local network or a routed VPN. No account is required.
-          
-          - Start an end-to-end encrypted session with a one-time invitation that expires after ten minutes.
-          - Reply with quotes, track delivery and use keyboard shortcuts in the redesigned chat.
-          - Choose Obsidian, Phosphor or Snowfall. The conversation clears in both apps when the session ends.
-          
-          ### Download and run
-          
-          Choose **RawTalk-0.2.1-portable-x64.zip** for a portable copy. Extract it and open **RawTalk.exe**. For installation, choose the **EXE** or **MSI** asset. Microsoft Edge WebView2 is required.
-          
-          These builds are **unsigned**. Windows may show a warning. Compare the file's SHA-256 hash with **SHA256SUMS.txt** before running it.
-          
-          Both people should use 0.2.1. Create a fresh invite and share it privately. Anyone who has the invite and can reach the host can join first. Nicknames do not verify identity. The protocol implementation has not had an independent security audit.
-          
-          [Product tour and setup guide](https://razee4315.github.io/RawTalk/#guide) · [Privacy and network requirements](https://razee4315.github.io/RawTalk/#faq)
-          NOTES
-          gh release create v0.2.1 --repo Razee4315/RawTalk --target ef972ff815da6b6d90c98149f9802637b2e77402 --latest --title 'RawTalk 0.2.1' --notes-file "$RUNNER_TEMP/notes.md" *.zip *.exe *.msi SHA256SUMS.txt
+          set -eu
+          gh release download v0.2.1 --repo Razee4315/RawTalk
+          sha256sum --check <<'EXPECTED'
+          22b5b0be6a760cfcfae1d96b1c0320132298e2911f6a4dc687b94ac10ad5f769  RawTalk-0.2.1-portable-x64.zip
+          04ed5e8f9191e87b2768e1ac8b677227cb5489975cab22620f441c14e65bde97  RawTalk_0.2.1_x64-setup.exe
+          26cdc5b2d6e697b740db8e05664c7694401df0bc366313f304ea1c212afff393  RawTalk_0.2.1_x64_en-US.msi
+          eb08b495bc0740a265b94684d6ecc882754970c5a3cb6fba2c97d425c51f4aad  SHA256SUMS.txt
+          EXPECTED
+          for file in RawTalk-0.2.1-portable-x64.zip RawTalk_0.2.1_x64-setup.exe RawTalk_0.2.1_x64_en-US.msi SHA256SUMS.txt; do
+            id=$(base64 -w0 "$file" | jq -Rs '{encoding:"base64",content:.}' | gh api repos/Razee4315/RawTalk/git/blobs --input - --jq '.sha')
+            test "$id" = "$(git hash-object "$file")"
+            echo "Verified $id $file"
+          done
