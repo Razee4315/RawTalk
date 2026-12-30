@@ -1,6 +1,6 @@
 # [RawTalk website](https://razee4315.github.io/RawTalk/)
 
-This folder is a self-contained static site for RawTalk v0.2.0 on Windows x64. It includes the artwork, native app screenshots, font, licenses, portable ZIP, EXE and MSI. There is no build step, CDN, analytics service, remote font, server-side application or user database.
+This folder is a self-contained static site for RawTalk v0.2.1 on Windows x64. It includes the artwork, native app screenshots, font, licenses, portable ZIP, EXE and MSI. There is no build step, CDN, analytics service, remote font, server-side application or user database.
 
 [Desktop preview](previews/desktop.jpg) · [Phone preview](previews/phone.jpg)
 
@@ -37,15 +37,15 @@ The check compares deployed bytes with the checkout, exercises the tour, navigat
 - The landscape art was generated for this project. The two frames have separate compositions. The speech bubbles are positioned relative to the people in those frames. Do not crop them without checking the placement at both breakpoints.
 - The screenshots show a test conversation. Use masked test invitations only. Never include a live invite or a real chat.
 - The app logo and two woven ribbons follow the RawTalk desktop UI. The variable Geist font is distributed under the SIL Open Font License in assets/Geist-LICENSE.txt. The application license is in LICENSE.txt.
-- Downloadable files are copies of the project's existing local Windows builds. The local builds are unsigned. Before distributing an update, verify it independently, replace the three binaries and downloads/SHA256SUMS.txt together, and update the filenames, version and sizes. Only the website and approved binary downloads belong on this branch. The desktop source remains separate.
+- Downloadable files are copies of the [0.2.1 GitHub Release](https://github.com/Razee4315/RawTalk/releases/tag/v0.2.1). These builds are unsigned. Before distributing an update, verify it independently, replace the three binaries and downloads/SHA256SUMS.txt together, and update the filenames, version and sizes. Only the website and approved binary downloads belong on this branch. The desktop source remains separate.
 
-## Verified on the public URL
+## Website verification before the 0.2.1 package update
 
 The [browser and package checks](https://github.com/Razee4315/RawTalk/actions/runs/52660550731) ran against the live page. Chrome checked the centered hero and horizontal overflow at 19 sizes from 320 × 640 through 2560 × 1080. The checks covered keyboard focus, tour playback, reduced motion, menus, the four setup steps, FAQ links, a no-script fallback and the actual download response. Six automated accessibility scans covered the page and tour at three sizes.
 
 Firefox and WebKit each exercised the website at 1366 × 768 and 390 × 844. The browser checks used desktop test engines with resized viewports. They do not certify every physical phone, assistive technology or the security of the Windows app.
 
-All three public Windows files matched their recorded SHA-256 values. The checks downloaded bytes without executing the apps. See [downloads/SHA256SUMS.txt](downloads/SHA256SUMS.txt).
+All three public Windows files matched their recorded SHA-256 values. The checks downloaded bytes without executing the apps. The [0.2.1 Windows build](https://github.com/Razee4315/RawTalk/actions/runs/52752169389) also checked native title-bar dragging. See [downloads/SHA256SUMS.txt](downloads/SHA256SUMS.txt) for the current files.
 
 ## Manual checks
 

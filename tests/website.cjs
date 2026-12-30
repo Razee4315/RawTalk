@@ -184,7 +184,7 @@ async function review(browser, width, height) {
     await page.locator(".hero .button").click();
     if (width === 1440) {
       const [download] = await Promise.all([page.waitForEvent("download"), page.locator(".download .button").click()]);
-      report(download.suggestedFilename() === "RawTalk-0.2.0-portable-x64.zip", "Browser offers the correct ZIP file");
+      report(download.suggestedFilename() === "RawTalk-0.2.1-portable-x64.zip", "Browser offers the correct ZIP file");
       await download.cancel();
     }
     report((new URL(page.url())).hash==="#download" && await page.locator("#download [download]").count()===4,"Download area " + id);
