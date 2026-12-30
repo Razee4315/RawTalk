@@ -39,6 +39,14 @@ The check compares deployed bytes with the checkout, exercises the tour, navigat
 - The app logo and two woven ribbons follow the RawTalk desktop UI. The variable Geist font is distributed under the SIL Open Font License in assets/Geist-LICENSE.txt. The application license is in LICENSE.txt.
 - Downloadable files are copies of the project's existing local Windows builds. The local builds are unsigned. Before distributing an update, verify it independently, replace the three binaries and downloads/SHA256SUMS.txt together, and update the filenames, version and sizes. Only the website and approved binary downloads belong on this branch. The desktop source remains separate.
 
+## Verified on the public URL
+
+The [browser and package checks](https://github.com/Razee4315/RawTalk/actions/runs/52660550731) ran against the live page. Chrome checked the centered hero and horizontal overflow at 19 sizes from 320 × 640 through 2560 × 1080. The checks covered keyboard focus, tour playback, reduced motion, menus, the four setup steps, FAQ links, a no-script fallback and the actual download response. Six automated accessibility scans covered the page and tour at three sizes.
+
+Firefox and WebKit each exercised the website at 1366 × 768 and 390 × 844. The browser checks used desktop test engines with resized viewports. They do not certify every physical phone, assistive technology or the security of the Windows app.
+
+All three public Windows files matched their recorded SHA-256 values. The checks downloaded bytes without executing the apps. See [downloads/SHA256SUMS.txt](downloads/SHA256SUMS.txt).
+
 ## Manual checks
 
 Review the hero at 1440 × 900, 1280 × 720, 1024 × 768, 390 × 844 and 320 × 640. Test keyboard navigation, reduced motion, the mobile menu, all four steps, tour pause and replay, Escape, the privacy link, and each FAQ. Confirm that a download matches its entry in SHA256SUMS.txt before running it.
