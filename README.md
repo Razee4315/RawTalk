@@ -1,159 +1,31 @@
-# RawTalk
+# [RawTalk website](https://razee4315.github.io/RawTalk/)
 
-<div align="center">
+This folder is a self-contained static site for RawTalk v0.2.0 on Windows x64. It includes the artwork, native app screenshots, font, licenses, portable ZIP, EXE and MSI. There is no build step, CDN, analytics service, remote font, server-side application or user database.
 
-<img src="src-tauri/icons/logo.svg" alt="RawTalk Logo" width="120" />
+## View it
 
-**Ephemeral. Encrypted. Direct.**
+Use the gh-pages branch. Extract the entire folder and open index.html. For a local HTTP preview, run this command from the extracted folder and visit http://127.0.0.1:8080/ in your browser.
 
-A privacy-first peer-to-peer chat application with end-to-end encryption.
+    python -B -m http.server 8080 --bind 127.0.0.1
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tauri](https://img.shields.io/badge/Tauri-2.0-blue.svg)](https://tauri.app/)
-[![React](https://img.shields.io/badge/React-19-61dafb.svg)](https://reactjs.org/)
+Press Ctrl+C to stop the server. All site and download paths are relative. Keep the directory structure intact.
 
-</div>
+## Check the package
 
-## Screenshots
+    python -B checks.py
+    node --check site.js
 
-<table>
-  <tr>
-    <td width="50%">
-      <img src="screenshot/home.png" alt="Home Screen" width="100%" />
-      <p align="center"><strong>Home Screen</strong></p>
-    </td>
-    <td width="50%">
-      <img src="screenshot/Session_create.png" alt="Host Session" width="100%" />
-      <p align="center"><strong>Host Session</strong></p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <img src="screenshot/session_join.png" alt="Join Session" width="100%" />
-      <p align="center"><strong>Join Session</strong></p>
-    </td>
-    <td width="50%">
-      <img src="screenshot/chat.png" alt="Chat View" width="100%" />
-      <p align="center"><strong>Chat View</strong></p>
-    </td>
-  </tr>
-</table>
+The Python check uses only the standard library. It validates internal links, the local asset set, image dimensions, accessibility basics, ZIP integrity and SHA-256 values for all three downloads. No downloads are executed.
 
-## Features
+## Edit or update
 
-- **Peer-to-Peer**: Direct connection between users, no servers involved
-- **End-to-End Encryption**: Messages are encrypted before leaving your device
-- **No History**: Messages exist only in memory, nothing is stored
-- **Beautiful UI**: Native desktop feel with 3 stunning themes
-- **Nicknames**: Display names for easy message identification
-- **Cross-Platform**: Built with Tauri — Windows builds are provided in Releases; macOS and Linux can be built from source
-- **Native Performance**: Rust backend for blazing-fast operations
+- Edit index.html for copy, package links and guide steps. The tour reuses the step captions and images. Keep steps and the corresponding screen pairs together.
+- site.css contains type, layout, controls, motion and the portrait and compact breakpoints. site.js handles navigation, the walkthrough, the tour and the connection artwork. With scripting off, navigation, guide text, FAQ and downloads still work.
+- The landscape art was generated for this project. The two frames have separate compositions. The speech bubbles are positioned relative to the people in those frames. Do not crop them without checking the placement at both breakpoints.
+- The screenshots show a test conversation. Use masked test invitations only. Never include a live invite or a real chat.
+- The app logo and two woven ribbons follow the RawTalk desktop UI. The variable Geist font is distributed under the SIL Open Font License in assets/Geist-LICENSE.txt. The application license is in LICENSE.txt.
+- Downloadable files are copies of the project's existing local Windows builds. The local builds are unsigned. Before distributing an update, verify it independently, replace the three binaries and downloads/SHA256SUMS.txt together, and update the filenames, version and sizes. Only the website and approved binary downloads belong on this branch. The desktop source remains separate.
 
-## Themes
+## Manual checks
 
-Choose from 3 carefully crafted themes:
-
-- **Obsidian** (Default): Deep dark with cyan accents
-- **Phosphor**: Terminal green matrix style
-- **Snowfall**: Clean light mode
-
-## Installation
-
-### Download Pre-built Binary
-
-Download the latest release for your platform from the [Releases](https://github.com/Razee4315/RawTalk/releases) page.
-
-### Build from Source
-
-**Prerequisites:**
-- [Rust](https://www.rust-lang.org/tools/install) (latest stable)
-- [Node.js](https://nodejs.org/) 18+ or [Bun](https://bun.sh/)
-- Platform-specific dependencies for Tauri ([see docs](https://tauri.app/v2/guides/prerequisites/))
-
-**Steps:**
-
-```bash
-# Clone the repository
-git clone https://github.com/Razee4315/RawTalk.git
-cd RawTalk
-
-# Install dependencies
-bun install
-
-# Run in development mode
-bun run tauri dev
-
-# Build for production
-bun run tauri build
-```
-
-## Usage
-
-1. **Launch** the application
-2. **Choose Role**:
-   - **Host**: Create a new session and share the connection info with your peer
-   - **Join**: Enter the host's IP, port, and shared secret to connect
-3. **Enter Nickname**: Set your display name for the chat
-4. **Chat**: Send encrypted messages directly to your peer
-5. **Disconnect**: End the session when done — no traces left
-
-> **Tip**: The host needs to share their IP:Port and Secret with the joiner through a secure channel.
-
-## How It Works
-
-1. **Host** creates a session on a specified port with a shared secret
-2. **Joiner** connects using the host's IP, port, and secret
-3. **Encryption** handshake establishes a secure channel
-4. **Messages** are encrypted end-to-end — only the sender and receiver can read them
-5. **Session ends** — all messages are gone forever
-
-## Tech Stack
-
-- **Frontend**: React 19 + TypeScript + Vite
-- **Backend**: Rust + Tauri 2.0
-- **Styling**: Custom CSS with 3-theme design system
-- **Fonts**: Geist (body), JetBrains Mono (monospace)
-
-## Project Structure
-
-```
-rawtalk/
-├── src/                    # React frontend
-│   ├── components/         # UI components
-│   ├── hooks/              # React hooks
-│   ├── views/              # Page views
-│   ├── styles/             # CSS design system
-│   └── lib/                # Types and utilities
-├── src-tauri/              # Rust backend
-│   ├── src/                # Rust source code
-│   └── icons/              # Application icons
-└── screenshot/             # App screenshots
-```
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Disclaimer
-
-This application is designed for private, ephemeral communication. While it uses encryption, it is provided as-is without warranty. Use responsibly and in accordance with local laws.
-
----
-
-<div align="center">
-
-Made by [Saqlain Abbas](https://github.com/Razee4315)
-
-**No history. No logs. No trace.**
-
-</div>
+Review the hero at 1440 × 900, 1280 × 720, 1024 × 768, 390 × 844 and 320 × 640. Test keyboard navigation, reduced motion, the mobile menu, all four steps, tour pause and replay, Escape, the privacy link, and each FAQ. Confirm that a download matches its entry in SHA256SUMS.txt before running it.
