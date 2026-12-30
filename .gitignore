@@ -11,6 +11,11 @@ node_modules
 dist
 dist-ssr
 *.local
+__pycache__/
+.venv/
+.test-results/
+/out/
+*.tsbuildinfo
 
 # Editor directories and files
 .vscode/*

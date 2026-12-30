@@ -1,201 +1,193 @@
-// RawTalk - Tauri Backend Commands
-// Stub implementations for frontend development
+mod session;
+#[cfg(test)]
+mod tests;
+mod wire;
 
-use serde::{Deserialize, Serialize};
-use tauri::Window;
+use serde::Serialize;
+use session::{Action, Event, Request};
+use std::{
+    net::IpAddr,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex,
+    },
+};
+use tauri::{ipc::Channel, webview::PageLoadEvent, Manager, State};
+use tokio::{
+    sync::{mpsc, oneshot},
+    task::JoinHandle,
+};
+use wire::Result;
 
-// =============================================================================
-// Types
-// =============================================================================
+const INACTIVE: &str = "This session is no longer connected.";
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ConnectionInfo {
-    pub ip: String,
-    pub port: u16,
-    pub peer_id: String,
-    pub encryption_status: EncryptionStatus,
-    pub connected_at: u64,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum EncryptionStatus {
-    None,
-    Handshaking,
-    Active,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Message {
-    pub id: String,
-    pub content: String,
-    pub timestamp: u64,
-    pub sender: MessageSender,
-    pub status: MessageStatus,
-    pub encrypted: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum MessageSender {
-    #[serde(rename = "self")]
-    Myself,
-    Peer,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum MessageStatus {
-    Sending,
-    Sent,
-    Delivered,
-    Failed,
-}
-
-// =============================================================================
-// Connection Commands
-// =============================================================================
-
-#[tauri::command]
-fn host_session(port: u16, _secret: String) -> Result<ConnectionInfo, String> {
-    // TODO: Implement actual TCP hosting
-    Ok(ConnectionInfo {
-        ip: "0.0.0.0".to_string(),
-        port,
-        peer_id: format!("host-{}", uuid_simple()),
-        encryption_status: EncryptionStatus::Active,
-        connected_at: current_timestamp(),
-    })
+#[derive(Serialize)]
+struct Network {
+    ip: IpAddr,
+    label: String,
 }
 
 #[tauri::command]
-fn join_session(ip: String, port: u16, _secret: String) -> Result<ConnectionInfo, String> {
-    // TODO: Implement actual TCP connection
-    Ok(ConnectionInfo {
-        ip: ip.clone(),
-        port,
-        peer_id: format!("peer-{}", uuid_simple()),
-        encryption_status: EncryptionStatus::Active,
-        connected_at: current_timestamp(),
-    })
+async fn networks() -> Vec<Network> {
+    // Enumerate local interfaces without probing a remote service.
+    let mut result = Vec::new();
+    for interface in if_addrs::get_if_addrs().unwrap_or_default() {
+        let ip = interface.ip();
+        if !interface.is_oper_up()
+            || interface.is_loopback()
+            || interface.is_link_local()
+            || ip.is_unspecified()
+            || ip.is_multicast()
+            || result.iter().any(|item: &Network| item.ip == ip)
+        {
+            continue;
+        }
+        result.push(Network {
+            ip,
+            label: interface.name,
+        });
+    }
+    result.sort_by_key(|item| match item.ip {
+        IpAddr::V4(ip) if ip.is_private() => 0,
+        IpAddr::V4(_) => 1,
+        IpAddr::V6(_) => 2,
+    });
+    result.push(Network {
+        ip: std::net::Ipv4Addr::LOCALHOST.into(),
+        label: "This computer only".into(),
+    });
+    result
 }
 
-#[tauri::command]
-fn disconnect() -> Result<(), String> {
-    Ok(())
+struct Running {
+    id: String,
+    ready: Arc<AtomicBool>,
+    actions: mpsc::Sender<Action>,
+    stop: oneshot::Sender<()>,
+    task: JoinHandle<()>,
 }
 
-#[tauri::command]
-fn get_connection_info() -> Result<Option<ConnectionInfo>, String> {
-    Ok(None)
-}
+#[derive(Default)]
+struct Sessions(Mutex<Option<Running>>);
 
-// =============================================================================
-// Message Commands
-// =============================================================================
+impl Sessions {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Option<Running>> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
 
-#[tauri::command]
-fn send_message(content: String) -> Result<Message, String> {
-    Ok(Message {
-        id: uuid_simple(),
-        content,
-        timestamp: current_timestamp(),
-        sender: MessageSender::Myself,
-        status: MessageStatus::Sent,
-        encrypted: true,
-    })
-}
-
-// =============================================================================
-// Window Commands
-// =============================================================================
-
-#[tauri::command]
-fn minimize_window(window: Window) -> Result<(), String> {
-    window.minimize().map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-fn toggle_maximize(window: Window) -> Result<(), String> {
-    if window.is_maximized().unwrap_or(false) {
-        window.unmaximize().map_err(|e| e.to_string())
-    } else {
-        window.maximize().map_err(|e| e.to_string())
+    fn submit(&self, id: &str, action: Action) -> Result<()> {
+        let current = self.lock();
+        let running = current
+            .as_ref()
+            .filter(|s| s.id == id && s.ready.load(Ordering::Acquire))
+            .ok_or(INACTIVE)?;
+        running
+            .actions
+            .try_send(action)
+            .map_err(|error| match error {
+                mpsc::error::TrySendError::Full(_) => "The connection is busy. Try again.",
+                mpsc::error::TrySendError::Closed(_) => INACTIVE,
+            })
     }
 }
 
 #[tauri::command]
-fn close_window(window: Window) -> Result<(), String> {
-    window.close().map_err(|e| e.to_string())
-}
-
-// =============================================================================
-// Utility Commands
-// =============================================================================
-
-#[tauri::command]
-fn generate_secret() -> String {
-    let chars: Vec<char> = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".chars().collect();
-    (0..6)
-        .map(|i| chars[(current_timestamp() as usize + i * 7) % chars.len()])
-        .collect()
-}
-
-#[tauri::command]
-fn get_local_ip() -> Result<String, String> {
-    Ok("127.0.0.1".to_string())
-}
-
-#[tauri::command]
-fn copy_to_clipboard(_text: String) -> Result<(), String> {
-    // TODO: Implement clipboard functionality
+async fn start_session(
+    state: State<'_, Sessions>,
+    session_id: String,
+    nickname: String,
+    request: Request,
+    events: Channel<Event>,
+) -> Result<()> {
+    let mut current = state.lock();
+    if current
+        .as_ref()
+        .is_some_and(|s| !s.task.is_finished() && !s.actions.is_closed())
+    {
+        return Err("End your current session before starting another.");
+    }
+    let (actions, receiver) = mpsc::channel(32);
+    let (stop, cancelled) = oneshot::channel();
+    let ready = Arc::new(AtomicBool::new(false));
+    let connected = Arc::clone(&ready);
+    let task = tokio::spawn(async move {
+        let notify = |event| {
+            if matches!(event, Event::Connected { .. }) {
+                connected.store(true, Ordering::Release);
+            }
+            events.send(event).map_err(|_| INACTIVE)
+        };
+        let result = session::run(request, nickname, receiver, cancelled, &notify).await;
+        connected.store(false, Ordering::Release);
+        let reason = result.err().unwrap_or("Your peer ended the session.");
+        let _ = notify(Event::Closed { reason });
+    });
+    *current = Some(Running {
+        id: session_id,
+        actions,
+        stop,
+        ready,
+        task,
+    });
     Ok(())
 }
 
-// =============================================================================
-// Helper Functions
-// =============================================================================
-
-fn uuid_simple() -> String {
-    use std::time::{SystemTime, UNIX_EPOCH};
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_nanos();
-    format!("{:x}", now)
+#[tauri::command]
+fn send_message(
+    state: State<'_, Sessions>,
+    session_id: String,
+    id: u32,
+    text: String,
+) -> Result<()> {
+    if id == 0 || !wire::valid_message(&text) {
+        return Err("Use 1 to 2,000 characters without control codes.");
+    }
+    state.submit(&session_id, Action::Send { id, text })
 }
 
-fn current_timestamp() -> u64 {
-    use std::time::{SystemTime, UNIX_EPOCH};
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_millis() as u64
+#[tauri::command]
+fn set_typing(state: State<'_, Sessions>, session_id: String, active: bool) -> Result<()> {
+    state.submit(&session_id, Action::Typing(active))
 }
 
-// =============================================================================
-// App Entry Point
-// =============================================================================
+#[tauri::command]
+async fn disconnect(state: State<'_, Sessions>, session_id: String) -> Result<()> {
+    let previous = state.lock().take_if(|s| s.id == session_id);
+    if let Some(running) = previous {
+        let _ = running.stop.send(());
+        running
+            .task
+            .await
+            .map_err(|_| "The session stopped unexpectedly.")?;
+    }
+    Ok(())
+}
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
+#[tauri::command]
+fn open_author() -> Result<()> {
+    open::that("https://github.com/Razee4315")
+        .map_err(|_| "Couldn’t open the profile in your browser.")
+}
+
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
+        .manage(Sessions::default())
+        .on_page_load(|webview, payload| {
+            // Reloading a webview must never orphan a listener or a live chat.
+            if matches!(payload.event(), PageLoadEvent::Started) {
+                if let Some(running) = webview.state::<Sessions>().lock().take() {
+                    let _ = running.stop.send(());
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
-            host_session,
-            join_session,
+            networks,
+            start_session,
             disconnect,
-            get_connection_info,
             send_message,
-            minimize_window,
-            toggle_maximize,
-            close_window,
-            generate_secret,
-            get_local_ip,
-            copy_to_clipboard,
+            set_typing,
+            open_author
         ])
         .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .expect("could not start RawTalk");
 }

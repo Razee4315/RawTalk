@@ -1,112 +1,134 @@
-/**
- * RawTalk - useConnection Hook
- * Manages connection state and Tauri IPC
- */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import * as desktop from '../lib/tauri';
+import type { Request, Session } from '../lib/types';
+import { append, mark, transition } from '../lib/session';
+import { messageError } from '../lib/validation';
 
-import { useState, useCallback, useEffect } from 'react';
-import type {
-    ConnectionStatus,
-    ConnectionInfo,
-    SessionConfig,
-    JoinConfig,
-    ConnectionError,
-} from '../lib/types';
-import * as tauri from '../lib/tauri';
+type Attempt = {
+  id: string;
+  started: Promise<void>;
+  queue: Promise<void>;
+  closing: boolean;
+  sent: number;
+  received: number;
+};
 
-interface UseConnectionReturn {
-    status: ConnectionStatus;
-    info: ConnectionInfo | null;
-    error: ConnectionError | null;
-    hostSession: (config: SessionConfig) => Promise<void>;
-    joinSession: (config: JoinConfig) => Promise<void>;
-    disconnect: () => Promise<void>;
-    clearError: () => void;
-}
+export function useConnection() {
+  const [session, setSession] = useState<Session>({ phase: 'idle' });
+  const [closing, setClosing] = useState(false);
+  const [failure, setFailure] = useState('');
+  const current = useRef<Attempt | null>(null);
 
-export function useConnection(): UseConnectionReturn {
-    const [status, setStatus] = useState<ConnectionStatus>('disconnected');
-    const [info, setInfo] = useState<ConnectionInfo | null>(null);
-    const [error, setError] = useState<ConnectionError | null>(null);
-
-    // Set up event listeners
-    useEffect(() => {
-        let unlistenConnection: (() => void) | undefined;
-
-        const setupListeners = async () => {
-            unlistenConnection = await tauri.onConnectionStatusChange((event) => {
-                setStatus(event.status);
-                if (event.info) {
-                    setInfo(event.info);
-                }
-                if (event.error) {
-                    setError(event.error);
-                }
-            });
-        };
-
-        setupListeners();
-
-        return () => {
-            unlistenConnection?.();
-        };
-    }, []);
-
-    const hostSession = useCallback(async (config: SessionConfig) => {
-        setError(null);
-        setStatus('connecting');
-
-        try {
-            const connectionInfo = await tauri.hostSession(config);
-            setInfo(connectionInfo);
-            setStatus('connected');
-        } catch (err) {
-            const errorMessage = err instanceof Error ? err.message : 'Failed to start session';
-            setError({ code: 'HOST_ERROR', message: errorMessage });
-            setStatus('error');
-        }
-    }, []);
-
-    const joinSession = useCallback(async (config: JoinConfig) => {
-        setError(null);
-        setStatus('connecting');
-
-        try {
-            const connectionInfo = await tauri.joinSession(config);
-            setInfo(connectionInfo);
-            setStatus('connected');
-        } catch (err) {
-            const errorMessage = err instanceof Error ? err.message : 'Failed to join session';
-            setError({ code: 'JOIN_ERROR', message: errorMessage });
-            setStatus('error');
-        }
-    }, []);
-
-    const disconnect = useCallback(async () => {
-        try {
-            await tauri.disconnect();
-        } catch {
-            // Ignore disconnect errors
-        } finally {
-            setStatus('disconnected');
-            setInfo(null);
-            setError(null);
-        }
-    }, []);
-
-    const clearError = useCallback(() => {
-        setError(null);
-        if (status === 'error') {
-            setStatus('disconnected');
-        }
-    }, [status]);
-
-    return {
-        status,
-        info,
-        error,
-        hostSession,
-        joinSession,
-        disconnect,
-        clearError,
+  function start(request: Request, nickname: string) {
+    if (current.current) return;
+    const attempt: Attempt = {
+      id: crypto.randomUUID(),
+      started: Promise.resolve(),
+      queue: Promise.resolve(),
+      closing: false,
+      sent: 0,
+      received: 0,
     };
+    current.current = attempt;
+    setFailure('');
+    setSession({ phase: 'starting', role: request.role });
+    attempt.started = desktop
+      .connect(attempt.id, request, nickname, (event) => {
+        if (current.current !== attempt || attempt.closing) return;
+        if (event.type === 'closed') current.current = null;
+        const received = event.type === 'received' ? ++attempt.received : 0;
+        const now = Date.now();
+        setSession((prev) => transition(prev, event, nickname, now, received));
+      })
+      .catch((error) => {
+        if (current.current !== attempt || attempt.closing) return;
+        current.current = null;
+        setSession({
+          phase: 'idle',
+          notice: {
+            kind: 'error',
+            text: typeof error === 'string' ? error : 'Couldn’t start a session. Try again.',
+          },
+        });
+      });
+  }
+
+  async function stop(restart?: { address: string; nickname: string }) {
+    const attempt = current.current;
+    if (!attempt || attempt.closing) return;
+    attempt.closing = true;
+    setClosing(true);
+    setFailure('');
+    try {
+      // A cancel can arrive before Rust has registered this particular attempt.
+      await attempt.started;
+      await desktop.disconnect(attempt.id);
+      current.current = null;
+      setSession({
+        phase: 'idle',
+        notice:
+          session.phase === 'chat' ? { kind: 'info', text: 'Session ended. Chat cleared.' } : undefined,
+      });
+      if (restart) start({ role: 'host', address: restart.address }, restart.nickname);
+    } catch {
+      attempt.closing = false;
+      setFailure('Couldn’t confirm disconnection. Try again or close RawTalk.');
+    } finally {
+      setClosing(false);
+    }
+  }
+
+  const send = useCallback(
+    (text: string, retryId?: number) => {
+      const attempt = current.current;
+      if (!attempt || attempt.closing || session.phase !== 'chat' || messageError(text)) return false;
+      const id = ++attempt.sent;
+      const at = Date.now();
+      setSession((prev) => {
+        if (prev.phase !== 'chat') return prev;
+        const chat = retryId
+          ? { ...prev, messages: prev.messages.filter((m) => m.id !== retryId) }
+          : prev;
+        return append(chat, { id, text, at, status: 'sending' });
+      });
+      // Serialize IPC submissions as well as socket writes. Rapid Enter presses
+      // should preserve message order even if the webview schedules calls apart.
+      attempt.queue = attempt.queue.then(async () => {
+        if (current.current !== attempt || attempt.closing) return;
+        try {
+          await desktop.send(attempt.id, id, text);
+        } catch {
+          if (current.current === attempt) {
+            setSession((prev) => (prev.phase === 'chat' ? mark(prev, id, 'failed') : prev));
+          }
+        }
+      });
+      return true;
+    },
+    [session.phase],
+  );
+
+  function typing(active: boolean) {
+    const attempt = current.current;
+    if (attempt && !attempt.closing && session.phase === 'chat') {
+      // A typing signal is transient. It expires on the receiving client.
+      void desktop.typing(attempt.id, active).catch(() => undefined);
+    }
+  }
+
+  const typingAt = session.phase === 'chat' ? session.typingAt : null;
+  useEffect(() => {
+    if (typingAt === null) return;
+    const timer = window.setTimeout(() => {
+      setSession((prev) =>
+        prev.phase === 'chat' && prev.typingAt === typingAt ? { ...prev, typingAt: null } : prev,
+      );
+    }, 3500);
+    return () => clearTimeout(timer);
+  }, [typingAt]);
+
+  function clearNotice() {
+    setSession((prev) => (prev.phase === 'idle' && prev.notice ? { phase: 'idle' } : prev));
+  }
+  return { session, start, stop, send, typing, closing, failure, clearNotice };
 }
